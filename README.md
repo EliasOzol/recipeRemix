@@ -1,6 +1,6 @@
 # RecipeRemix
 
-A browser app for home cooks that imports a recipe from a URL or pasted text and rescales every amount, either to a number of servings or to how much you have of one ingredient.
+A browser app for home cooks: search recipes from several sites, open one, rescale and edit it, and keep your version as a favourite.
 
 The UI is in Danish.
 
@@ -18,15 +18,16 @@ Open the URL Vite prints (by default `http://localhost:5173`).
 ## Prerequisites
 
 - Node.js `^20.19.0` or `>=22.12.0` (required by Vite 7)
-- Internet access for URL import. Pages are fetched through the public CORS proxies `api.allorigins.win` and `corsproxy.io`, so import fails if both are down or the site blocks them.
+- Internet access. Search uses the free [TheMealDB](https://www.themealdb.com/api.php) API, which collects recipes from BBC Good Food, Simply Recipes, AllRecipes and other sites. Search terms must be in English.
+- Link import fetches pages through the public CORS proxies `api.allorigins.win` and `corsproxy.io`, so it fails if both are down or the site blocks them.
 
 ## Usage
 
 The app has three tabs:
 
-- **Import:** paste a recipe URL and click **Clean & Convert**. The app reads the page's `schema.org/Recipe` JSON-LD. If the site blocks the import, click **Indsæt rå tekst** and paste the recipe text instead. Headings such as "Ingredienser" and "Fremgangsmåde" split it into ingredients and steps.
-- **Canvas:** scale by **Personer** (servings) or **Ingrediens** (pick an ingredient, enter the amount you have), then click **Beregn**. Amounts, units, names, steps and notes can be edited inline.
-- **Bibliotek:** recipes saved with **Fork & Gem**, with a link to the original.
+- **Søg:** type a dish or ingredient (for example `chicken curry`) and press **Søg**. The results list shows each recipe's picture, its original site, category and cuisine. Click a row to open it; click the heart to save it to favourites. Under **Har du selv et link eller en opskriftstekst?** you can still import from a recipe URL (`schema.org/Recipe` JSON-LD) or pasted text.
+- **Remix:** scale by **Personer** (servings) or **Ingrediens** (pick one and enter how much you have), then click **Beregn**. Edit amounts, units, names and steps inline, and add your own notes. Ingredients without a number (for example "salt og peber") are not scaled.
+- **Favoritter:** recipes saved with the heart, kept in `localStorage`. While a recipe is a favourite, every change you make to it is saved automatically.
 
 Example of pasted text:
 
@@ -44,9 +45,9 @@ Scaling by ingredient to 300 g bacon turns 400 g spaghetti into 600 g and 4 serv
 
 ### Known limitations
 
-- The library is kept in memory (`window.__rmxLib`), not in `localStorage`. Saved recipes are lost when the page reloads.
-- Lines that start with a Unicode fraction (`½ tsk salt`) are not parsed into amount and unit.
-- Pasted text always gets 4 servings.
+- TheMealDB has no serving counts, so searched recipes start at 4 servings. Pasted text also gets 4.
+- Units are mapped to Danish abbreviations (`tbsp` becomes `spsk`) but not converted (cups stay cups).
+- Favourites are stored only in the current browser.
 
 ## Development & Testing
 
@@ -57,7 +58,7 @@ Run these from `min-mad-app/`:
 | `npm run dev` | Start the Vite dev server |
 | `npm run build` | Build to `dist/` |
 | `npm run preview` | Serve the built `dist/` |
-| `npm run lint` | Run ESLint (currently reports 4 errors) |
+| `npm run lint` | Run ESLint |
 
 There are no tests.
 
@@ -67,7 +68,7 @@ There are no tests.
 README.md
 package-lock.json     empty lockfile, not used
 min-mad-app/          the React 19 + Vite app
-  src/App.jsx         parser, scaling, UI and CSS
+  src/App.jsx         search, parser, scaling, UI and CSS
   src/main.jsx        entry point
   README.md           unchanged Vite template README
 ```

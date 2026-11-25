@@ -1,95 +1,186 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 // ─── CSS ─────────────────────────────────────────────────────────────────────
 const CSS = `
   @import url('https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;1,400&family=DM+Mono:wght@400;500&display=swap');
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { background: #faf8f5; }
-  .rmx-root { font-family: Lora, Georgia, serif; background: #faf8f5; min-height: 100vh; }
-  .rmx-header { border-bottom: 1px solid #e7e0d8; background: #faf8f5; position: sticky; top: 0; z-index: 40; }
-  .rmx-header-inner { max-width: 860px; margin: 0 auto; padding: 16px 24px; display: flex; align-items: center; justify-content: space-between; }
-  .rmx-logo { font-size: 22px; font-weight: 600; color: #3c2a1a; letter-spacing: -0.3px; }
-  .rmx-logo em { color: #92400e; font-style: italic; }
-  .rmx-logo-sub { font-size: 11px; color: #a8a29e; margin-left: 8px; font-family: DM Mono, monospace; }
+  .rmx-root {
+    --bg: #faf8f5; --surface: #ffffff; --ink: #3c2a1a; --ink-2: #57534e; --muted: #78716c;
+    --line: #e7e0d8; --line-soft: #f0ebe4;
+    --accent: #92400e; --accent-hover: #78350f; --on-accent: #ffffff; --accent-soft: #fef3c7; --accent-line: #fcd34d;
+    --focus: #d97706; --heart: #be123c; --danger: #b91c1c; --danger-soft: #fef2f2; --ok: #065f46;
+    --serif: Lora, Georgia, serif; --mono: "DM Mono", ui-monospace, monospace;
+    color-scheme: light;
+    font-family: var(--serif); background: var(--bg); color: var(--ink); min-height: 100vh; line-height: 1.5;
+  }
+  @media (prefers-color-scheme: dark) {
+    body { background: #1a1614; }
+    .rmx-root {
+      --bg: #1a1614; --surface: #24201d; --ink: #f3ece3; --ink-2: #d6cdc2; --muted: #a8a097;
+      --line: #3a332d; --line-soft: #2e2824;
+      --accent: #e7a356; --accent-hover: #f0b673; --on-accent: #1a1614; --accent-soft: #3a2a18; --accent-line: #6b4a22;
+      --focus: #f59e0b; --heart: #fb7185; --danger: #f87171; --danger-soft: #3a1d1d; --ok: #047857;
+      color-scheme: dark;
+    }
+  }
+  .rmx-root :where(button, input, textarea, select) { font: inherit; color: inherit; }
+  .rmx-root :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .rmx-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  .rmx-header { position: sticky; top: 0; z-index: 40; background: var(--bg); border-bottom: 1px solid var(--line); }
+  .rmx-header-inner { max-width: 800px; margin: 0 auto; padding: 16px 24px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 24px; }
+  .rmx-logo { font-size: 24px; font-weight: 600; line-height: 1.2; letter-spacing: -0.3px; }
+  .rmx-logo em { color: var(--accent); }
   .rmx-tabs { display: flex; gap: 24px; }
-  .rmx-tab { font-size: 14px; padding-bottom: 4px; border: none; background: none; cursor: pointer; border-bottom: 2px solid transparent; color: #a8a29e; transition: all .2s; }
-  .rmx-tab:hover { color: #57534e; }
-  .rmx-tab.active { border-bottom: 2px solid #92400e; color: #92400e; font-weight: 600; }
-  .rmx-main { max-width: 860px; margin: 0 auto; padding: 40px 24px; }
-  .rmx-hero h1 { font-size: 32px; font-weight: 600; color: #3c2a1a; line-height: 1.2; margin-bottom: 6px; }
-  .rmx-hero h1 em { font-style: italic; color: #92400e; }
-  .rmx-hero p { color: #78716c; font-size: 15px; }
-  .rmx-card { background: white; border: 1px solid #e7e0d8; border-radius: 12px; padding: 24px; box-shadow: 0 2px 8px rgba(0,0,0,.04); }
-  .rmx-label { font-size: 11px; letter-spacing: 1px; color: #a8a29e; font-family: DM Mono, monospace; display: block; margin-bottom: 8px; }
-  .rmx-url-row { display: flex; gap: 10px; }
-  .rmx-input { flex: 1; border: 1px solid #e7e0d8; border-radius: 8px; padding: 10px 14px; font-size: 14px; color: #3c2a1a; background: #faf8f5; font-family: DM Mono, monospace; outline: none; }
-  .rmx-input:focus { border-color: #d97706; }
-  .rmx-btn-ghost { border: 1px solid #e7e0d8; border-radius: 8px; padding: 10px 14px; font-size: 13px; color: #78716c; background: white; cursor: pointer; white-space: nowrap; transition: all .15s; }
-  .rmx-btn-ghost:hover { background: #faf8f5; }
-  .rmx-textarea { width: 100%; margin-top: 10px; border: 1px solid #e7e0d8; border-radius: 8px; padding: 12px 14px; font-size: 13px; color: #3c2a1a; background: #faf8f5; min-height: 160px; resize: vertical; line-height: 1.6; font-family: DM Mono, monospace; outline: none; }
-  .rmx-textarea:focus { border-color: #d97706; }
-  .rmx-btn-main { background: #92400e; color: white; border: none; border-radius: 8px; padding: 12px 32px; font-size: 14px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 10px; margin-top: 20px; transition: all .2s; }
-  .rmx-btn-main:hover { background: #78350f; transform: translateY(-1px); box-shadow: 0 4px 12px rgba(146,64,14,.3); }
-  .rmx-btn-main:disabled { opacity: 0.4; cursor: not-allowed; transform: none; box-shadow: none; }
-  .rmx-hint { margin-top: 20px; padding: 14px 16px; border-radius: 10px; background: #fef3c7; border: 1px solid #fde68a; font-size: 13px; color: #92400e; line-height: 1.7; }
-  .rmx-hint code { font-family: DM Mono, monospace; }
-  .spinner { border: 2px solid #fde68a; border-top: 2px solid #92400e; border-radius: 50%; width: 16px; height: 16px; animation: spin .7s linear infinite; display: inline-block; }
+  .rmx-tab { display: inline-flex; align-items: center; gap: 8px; padding: 8px 0; border: none; border-bottom: 2px solid transparent; background: none; font-size: 15px; color: var(--muted); cursor: pointer; transition: color .15s, border-color .15s; }
+  .rmx-tab:hover:not(:disabled) { color: var(--ink); }
+  .rmx-tab[aria-current="page"] { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+  .rmx-tab:disabled { opacity: .4; cursor: not-allowed; }
+  .rmx-count { padding: 0 8px; border-radius: 12px; background: var(--accent-soft); color: var(--accent); font-family: var(--mono); font-size: 12px; line-height: 24px; }
+
+  .rmx-main { max-width: 800px; margin: 0 auto; padding: 40px 24px 80px; }
+  .rmx-h1 { font-size: 32px; font-weight: 600; line-height: 1.2; letter-spacing: -0.4px; margin-bottom: 8px; }
+  .rmx-h2 { font-size: 20px; font-weight: 600; line-height: 1.3; }
+  .rmx-lede { font-size: 15px; color: var(--muted); margin-bottom: 32px; }
+
+  .rmx-btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 24px; border: none; border-radius: 8px; background: var(--accent); color: var(--on-accent); font-size: 14px; font-weight: 600; cursor: pointer; transition: background-color .15s, transform .1s; }
+  .rmx-btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+  .rmx-btn-primary:active:not(:disabled) { transform: scale(.97); }
+  .rmx-btn-primary:disabled { opacity: .4; cursor: not-allowed; }
+
+  .rmx-search { display: flex; gap: 8px; }
+  .rmx-search-input { flex: 1; min-width: 0; height: 56px; padding: 0 24px; border: 1px solid var(--line); border-radius: 28px; background: var(--surface); font-size: 18px; transition: border-color .15s, box-shadow .15s; }
+  .rmx-search-input::placeholder { color: var(--muted); }
+  .rmx-search-input:focus { outline: none; border-color: var(--focus); box-shadow: 0 0 0 4px color-mix(in srgb, var(--focus) 20%, transparent); }
+  .rmx-search .rmx-btn-primary { height: 56px; padding: 0 32px; border-radius: 28px; font-size: 16px; }
+  .rmx-search-note { margin-top: 8px; padding-left: 24px; font-size: 13px; color: var(--muted); }
+  .rmx-suggest { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 24px; padding-left: 24px; }
+  .rmx-suggest-label { margin-right: 8px; font-size: 13px; color: var(--muted); }
+  .rmx-chip { height: 32px; padding: 0 16px; border: 1px solid var(--line); border-radius: 16px; background: transparent; font-size: 14px; color: var(--ink-2); cursor: pointer; transition: background-color .15s, border-color .15s, transform .1s; }
+  .rmx-chip:hover { background: var(--surface); border-color: var(--accent-line); }
+  .rmx-chip:active { transform: scale(.97); }
+  .rmx-status { margin: 32px 0 8px; font-family: var(--mono); font-size: 13px; color: var(--muted); }
+  .rmx-error { margin-top: 24px; font-size: 14px; color: var(--danger); }
+
+  .rmx-list { list-style: none; }
+  .rmx-row { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--line-soft); }
+  .rmx-row-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 16px; margin: 8px 0 8px -8px; padding: 8px; border: none; border-radius: 8px; background: none; text-align: left; cursor: pointer; transition: background-color .15s, transform .1s; }
+  .rmx-row-main:hover:not(:disabled) { background: var(--surface); }
+  .rmx-row-main:active:not(:disabled) { transform: scale(.99); }
+  .rmx-row-main:disabled { opacity: .6; cursor: progress; }
+  .rmx-thumb { width: 64px; height: 64px; flex-shrink: 0; border-radius: 8px; object-fit: cover; background: var(--line-soft); }
+  .rmx-row-text { display: flex; flex-direction: column; min-width: 0; }
+  .rmx-row-title { font-size: 17px; font-weight: 600; line-height: 1.3; }
+  .rmx-row-meta { margin-top: 4px; font-family: var(--mono); font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .rmx-heart { flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 40px; height: 40px; padding: 0 8px; border: none; border-radius: 20px; background: none; font-size: 14px; color: var(--muted); cursor: pointer; transition: color .15s, background-color .15s, transform .1s; }
+  .rmx-heart svg { width: 20px; height: 20px; }
+  .rmx-heart:hover:not(:disabled) { color: var(--heart); background: var(--surface); }
+  .rmx-heart[aria-pressed="true"] { color: var(--heart); }
+  .rmx-heart:active:not(:disabled) { transform: scale(.9); }
+  .rmx-heart:disabled { opacity: .4; cursor: progress; }
+  .rmx-heart.labelled { padding: 0 16px; border: 1px solid var(--line); white-space: nowrap; }
+
+  .rmx-import { margin-top: 48px; padding-top: 24px; border-top: 1px solid var(--line); }
+  .rmx-import summary { font-size: 15px; color: var(--ink-2); cursor: pointer; transition: color .15s; }
+  .rmx-import summary:hover { color: var(--ink); }
+  .rmx-import-body { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; margin-top: 16px; }
+  .rmx-field { width: 100%; }
+  .rmx-field-label { display: block; margin-bottom: 8px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+  .rmx-input { width: 100%; height: 40px; padding: 0 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); font-family: var(--mono); font-size: 14px; transition: border-color .15s; }
+  .rmx-textarea { width: 100%; min-height: 160px; padding: 8px 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); font-family: var(--mono); font-size: 13px; line-height: 1.6; resize: vertical; transition: border-color .15s; }
+  .rmx-input:focus, .rmx-textarea:focus { outline: none; border-color: var(--focus); }
+  .rmx-hint { font-size: 13px; line-height: 1.6; color: var(--muted); }
+  .spinner { display: inline-block; width: 16px; height: 16px; border: 2px solid currentColor; border-top-color: transparent; border-radius: 50%; animation: spin .7s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
-  .rmx-notif { position: fixed; top: 16px; right: 16px; z-index: 100; padding: 10px 18px; border-radius: 8px; font-size: 13px; font-weight: 600; box-shadow: 0 4px 12px rgba(0,0,0,.15); animation: slideIn .3s ease; }
-  .rmx-notif.ok { background: #065f46; color: white; }
-  .rmx-notif.error { background: #991b1b; color: white; }
-  @keyframes slideIn { from { transform: translateY(-10px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
-  .rmx-section-header { padding: 12px 20px; border-bottom: 1px solid #f0ebe4; display: flex; align-items: center; justify-content: space-between; }
-  .rmx-section-header span { font-size: 11px; letter-spacing: 1px; color: #a8a29e; font-family: DM Mono, monospace; }
-  .rmx-ing-row { display: flex; align-items: center; gap: 8px; padding: 8px 16px; border-bottom: 1px solid #f7f4f0; transition: background .15s; }
-  .rmx-ing-row:hover { background: #fef3c7; }
-  .rmx-ing-row:last-child { border-bottom: none; }
-  .rmx-ing-num { width: 64px; border: 1px solid #e7e0d8; border-radius: 6px; padding: 4px 6px; font-size: 13px; text-align: right; color: #3c2a1a; font-family: DM Mono, monospace; outline: none; }
-  .rmx-ing-unit { width: 52px; border: 1px solid #e7e0d8; border-radius: 6px; padding: 4px 6px; font-size: 13px; color: #78716c; font-family: DM Mono, monospace; outline: none; }
-  .rmx-ing-name { flex: 1; border: 1px solid transparent; border-radius: 6px; padding: 4px 6px; font-size: 14px; color: #3c2a1a; background: transparent; font-family: Lora, serif; outline: none; }
-  .rmx-ing-name:focus { border-color: #d97706; background: #fffbeb; }
-  .rmx-del-btn { font-size: 12px; padding: 3px 8px; border-radius: 5px; border: 1px solid #fca5a5; color: #f87171; background: white; cursor: pointer; transition: all .15s; }
-  .rmx-del-btn:hover { background: #fef2f2; }
-  .rmx-add-btn { font-size: 12px; padding: 4px 10px; border-radius: 5px; border: 1px solid #e7e0d8; color: #78716c; background: white; cursor: pointer; }
-  .rmx-add-btn:hover { background: #faf8f5; }
-  .rmx-steps { counter-reset: step-c; list-style: none; padding: 0; }
-  .rmx-step { display: flex; gap: 12px; padding: 14px 20px; border-bottom: 1px solid #f7f4f0; align-items: flex-start; }
-  .rmx-step:last-child { border-bottom: none; }
-  .rmx-step-num { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; background: #92400e; color: white; border-radius: 50%; font-size: 12px; font-family: DM Mono, monospace; flex-shrink: 0; margin-top: 2px; }
-  .rmx-step-text { flex: 1; font-size: 14px; color: #3c2a1a; line-height: 1.7; cursor: text; padding-top: 2px; }
-  .rmx-step-edit { flex: 1; border: 1px solid #d97706; border-radius: 8px; padding: 8px 12px; font-size: 14px; color: #3c2a1a; background: #fffbeb; line-height: 1.6; resize: vertical; min-height: 60px; font-family: Lora, serif; outline: none; }
-  .rmx-notes-area { width: 100%; border: 1px solid #fde68a; border-radius: 8px; padding: 12px 14px; font-size: 14px; color: #3c2a1a; background: transparent; min-height: 80px; resize: vertical; line-height: 1.6; font-family: Lora, serif; outline: none; margin-top: 10px; }
-  .rmx-scale-panel { background: white; border: 1px solid #e7e0d8; border-radius: 12px; padding: 16px 20px; margin-bottom: 24px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
-  .rmx-scale-toggle { font-size: 12px; padding: 6px 12px; border-radius: 6px; border: 1px solid #e7e0d8; cursor: pointer; transition: all .15s; color: #78716c; background: white; }
-  .rmx-scale-toggle.active { background: #fef3c7; border-color: #fcd34d; color: #92400e; font-weight: 600; }
-  .rmx-count-btn { width: 28px; height: 28px; border-radius: 6px; border: 1px solid #e7e0d8; background: white; cursor: pointer; font-size: 16px; display: inline-flex; align-items: center; justify-content: center; }
-  .rmx-count-val { font-family: DM Mono, monospace; font-weight: 600; color: #3c2a1a; min-width: 28px; text-align: center; }
-  .rmx-scale-apply { background: #92400e; color: white; border: none; border-radius: 6px; padding: 6px 14px; font-size: 12px; font-weight: 600; cursor: pointer; }
-  .rmx-select { border: 1px solid #e7e0d8; border-radius: 6px; padding: 5px 8px; font-size: 13px; color: #3c2a1a; background: white; font-family: DM Mono, monospace; }
-  .rmx-small-input { width: 72px; border: 1px solid #e7e0d8; border-radius: 6px; padding: 5px 8px; font-size: 13px; color: #3c2a1a; font-family: DM Mono, monospace; outline: none; }
-  .rmx-title-input { font-size: 28px; font-weight: 600; color: #3c2a1a; border: none; background: transparent; width: 100%; font-family: Lora, serif; outline: none; }
-  .rmx-btn-fork { background: #065f46; color: white; border: none; border-radius: 8px; padding: 10px 20px; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; transition: all .2s; }
-  .rmx-btn-fork:hover { background: #047857; }
-  .rmx-source-link { font-size: 12px; color: #92400e; font-family: DM Mono, monospace; text-decoration: none; }
-  .rmx-source-link:hover { text-decoration: underline; }
-  .rmx-lib-card { background: white; border: 1px solid #e7e0d8; border-radius: 12px; padding: 20px; display: flex; align-items: flex-start; gap: 16px; margin-bottom: 16px; }
-  .rmx-lib-title { font-size: 17px; font-weight: 600; color: #3c2a1a; margin-bottom: 4px; }
-  .rmx-lib-meta { font-size: 12px; color: #a8a29e; font-family: DM Mono, monospace; margin-bottom: 8px; }
-  .rmx-tag { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 20px; background: #d1fae5; color: #065f46; margin-left: 8px; }
-  .rmx-btn-open { background: #92400e; color: white; border: none; border-radius: 6px; padding: 6px 14px; font-size: 12px; font-weight: 600; cursor: pointer; margin-bottom: 6px; }
-  .rmx-empty { text-align: center; padding: 80px 0; color: #a8a29e; }
-  .rmx-icon { font-size: 48px; margin-bottom: 12px; }
-  .rmx-mb6 { margin-bottom: 24px; }
-  .rmx-mb8 { margin-bottom: 32px; }
-  .rmx-flex-between { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
-  .rmx-notes-box { background: #fef9f0; border: 1px dashed #fde68a; border-radius: 12px; padding: 20px; }
+
+  .rmx-recipe-head { display: grid; grid-template-columns: 120px 1fr auto; align-items: center; gap: 24px; margin-bottom: 32px; }
+  .rmx-recipe-head.no-img { grid-template-columns: 1fr auto; }
+  .rmx-recipe-img { width: 120px; height: 120px; border-radius: 8px; object-fit: cover; }
+  .rmx-title-input { width: 100%; padding: 0 0 4px; border: none; border-bottom: 1px solid transparent; background: transparent; font-family: var(--serif); font-size: 32px; font-weight: 600; line-height: 1.2; transition: border-color .15s; }
+  .rmx-title-input:hover { border-bottom-color: var(--line); }
+  .rmx-title-input:focus { outline: none; border-bottom-color: var(--focus); }
+  .rmx-recipe-meta { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; font-family: var(--mono); font-size: 12px; color: var(--muted); }
+  .rmx-link { color: var(--accent); text-decoration: none; }
+  .rmx-link:hover { text-decoration: underline; }
+
+  .rmx-scale { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin-bottom: 40px; padding: 16px 24px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+  .rmx-scale-label { font-size: 14px; font-weight: 600; }
+  .rmx-segmented { display: inline-flex; gap: 4px; padding: 4px; border-radius: 8px; background: var(--bg); }
+  .rmx-seg { height: 32px; padding: 0 16px; border: none; border-radius: 4px; background: transparent; font-size: 13px; color: var(--muted); cursor: pointer; transition: background-color .15s, color .15s; }
+  .rmx-seg:hover { color: var(--ink); }
+  .rmx-seg[aria-pressed="true"] { background: var(--surface); color: var(--accent); font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+  .rmx-inline { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .rmx-icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); font-size: 16px; line-height: 1; cursor: pointer; transition: background-color .15s, transform .1s; }
+  .rmx-icon-btn:hover:not(:disabled) { background: var(--accent-soft); }
+  .rmx-icon-btn:active:not(:disabled) { transform: scale(.92); }
+  .rmx-icon-btn:disabled { opacity: .4; cursor: not-allowed; }
+  .rmx-count-val { min-width: 32px; text-align: center; font-family: var(--mono); font-weight: 500; }
+  .rmx-unit { font-size: 13px; color: var(--muted); }
+  .rmx-select, .rmx-small-input { height: 32px; padding: 0 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); font-family: var(--mono); font-size: 13px; }
+  .rmx-select { max-width: 200px; }
+  .rmx-small-input { width: 80px; }
+  .rmx-select:focus, .rmx-small-input:focus { outline: none; border-color: var(--focus); }
+  .rmx-scale .rmx-btn-primary { height: 32px; padding: 0 16px; font-size: 13px; }
+  .rmx-scale-now { margin-left: auto; font-family: var(--mono); font-size: 12px; color: var(--muted); }
+
+  .rmx-panel { margin-bottom: 40px; }
+  .rmx-panel-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+  .rmx-text-btn { padding: 4px 8px; border: none; border-radius: 4px; background: none; font-size: 14px; color: var(--accent); cursor: pointer; transition: background-color .15s; }
+  .rmx-text-btn:hover { background: var(--accent-soft); }
+  .rmx-ing-row { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line-soft); }
+  .rmx-ing-num, .rmx-ing-unit { height: 32px; padding: 0 8px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); font-family: var(--mono); font-size: 13px; transition: border-color .15s; }
+  .rmx-ing-num { width: 72px; text-align: right; }
+  .rmx-ing-unit { width: 64px; color: var(--ink-2); }
+  .rmx-ing-name { flex: 1; min-width: 0; height: 32px; padding: 0 8px; border: 1px solid transparent; border-radius: 4px; background: transparent; font-size: 15px; transition: border-color .15s, background-color .15s; }
+  .rmx-ing-name:hover { border-color: var(--line); }
+  .rmx-ing-num:focus, .rmx-ing-unit:focus, .rmx-ing-name:focus { outline: none; border-color: var(--focus); background: var(--surface); }
+  .rmx-del { flex-shrink: 0; width: 32px; height: 32px; border: none; border-radius: 4px; background: none; font-size: 18px; color: var(--muted); cursor: pointer; transition: color .15s, background-color .15s; }
+  .rmx-del:hover { color: var(--danger); background: var(--danger-soft); }
+  .rmx-steps { list-style: none; }
+  .rmx-step { display: flex; align-items: flex-start; gap: 16px; padding: 16px 0; border-bottom: 1px solid var(--line-soft); }
+  .rmx-step-num { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 24px; height: 24px; margin-top: 4px; border-radius: 50%; background: var(--accent); color: var(--on-accent); font-family: var(--mono); font-size: 12px; }
+  .rmx-step-text { flex: 1; padding: 4px 8px; border: none; border-radius: 4px; background: none; text-align: left; font-size: 15px; line-height: 1.7; cursor: text; transition: background-color .15s; }
+  .rmx-step-text:hover { background: var(--surface); }
+  .rmx-step-edit { flex: 1; min-height: 96px; padding: 4px 8px; border: 1px solid var(--focus); border-radius: 4px; background: var(--surface); font-size: 15px; line-height: 1.7; resize: vertical; }
+  .rmx-step-edit:focus { outline: none; }
+  .rmx-notes { width: 100%; min-height: 96px; margin-top: 16px; padding: 8px 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); font-size: 15px; line-height: 1.6; resize: vertical; transition: border-color .15s; }
+  .rmx-notes:focus { outline: none; border-color: var(--focus); }
+
+  .rmx-empty { padding: 64px 0; text-align: center; font-size: 15px; line-height: 1.6; color: var(--muted); }
+  .rmx-notif { position: fixed; top: 16px; right: 16px; z-index: 100; padding: 8px 16px; border-radius: 8px; font-size: 13px; font-weight: 600; color: #fff; box-shadow: 0 4px 12px rgba(0,0,0,.15); animation: slideIn .2s ease; }
+  .rmx-notif.ok { background: var(--ok); }
+  .rmx-notif.error { background: #991b1b; }
+  @keyframes slideIn { from { transform: translateY(-8px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+  @media (max-width: 600px) {
+    .rmx-header-inner { padding: 16px; }
+    .rmx-main { padding: 24px 16px 64px; }
+    .rmx-h1 { font-size: 28px; }
+    .rmx-search-input { height: 48px; padding: 0 16px; font-size: 16px; }
+    .rmx-search .rmx-btn-primary { height: 48px; padding: 0 24px; }
+    .rmx-search-note, .rmx-suggest { padding-left: 16px; }
+    .rmx-recipe-head, .rmx-recipe-head.no-img { grid-template-columns: 1fr auto; gap: 16px; }
+    .rmx-recipe-img { grid-column: 1 / -1; width: 100%; height: auto; aspect-ratio: 16 / 9; }
+    .rmx-title-input { font-size: 24px; }
+    .rmx-heart.labelled .rmx-heart-text { display: none; }
+    .rmx-heart.labelled { padding: 0 8px; }
+    .rmx-scale { padding: 16px; }
+    .rmx-scale-now { margin-left: 0; }
+    .rmx-ing-num { width: 64px; }
+    .rmx-ing-unit { width: 56px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .rmx-root *, .rmx-root *::before, .rmx-root *::after { transition: none; animation: none; }
+  }
 `;
 
 // ─── Parser ───────────────────────────────────────────────────────────────────
 
 const UNIT_MAP = {
-  g:"g", gram:"g", grammer:"g",
-  kg:"kg", kilogram:"kg",
+  g:"g", gr:"g", gram:"g", grammer:"g", grams:"g",
+  kg:"kg", kilo:"kg", kilogram:"kg", kilograms:"kg",
   dl:"dl", deciliter:"dl",
   l:"l", liter:"l",
   ml:"ml", milliliter:"ml",
@@ -98,36 +189,44 @@ const UNIT_MAP = {
   stk:"stk", stykker:"stk", stykke:"stk",
   fed:"fed", bundt:"bundt",
   pakke:"pakke", pakker:"pakke",
+  "dåse":"dåse", "dåser":"dåse",
+  skive:"skive", skiver:"skive",
   nip:"nip", knivspids:"knivspids",
   cup:"cup", cups:"cup",
-  tbsp:"spsk", tablespoon:"spsk", tablespoons:"spsk",
-  tsp:"tsk", teaspoon:"tsk", teaspoons:"tsk",
+  tbsp:"spsk", tbsps:"spsk", tbs:"spsk", tblsp:"spsk", tablespoon:"spsk", tablespoons:"spsk",
+  tsp:"tsk", tsps:"tsk", teaspoon:"tsk", teaspoons:"tsk",
   oz:"oz", ounce:"oz", ounces:"oz",
-  lb:"lb", pound:"lb", pounds:"lb",
+  lb:"lb", lbs:"lb", pound:"lb", pounds:"lb",
   clove:"fed", cloves:"fed",
-  can:"stk", cans:"stk",
+  can:"dåse", cans:"dåse",
   bunch:"bundt", bunches:"bundt",
   slice:"skive", slices:"skive",
   piece:"stk", pieces:"stk",
   pinch:"nip",
 };
 
-const FRACS = {"\u00bd":0.5,"\u00bc":0.25,"\u00be":0.75,"\u2153":0.333,"\u2154":0.667,"\u215b":0.125};
+const FRACS = {"½":0.5,"¼":0.25,"¾":0.75,"⅓":0.333,"⅔":0.667,"⅛":0.125};
 
+const round2 = n => Math.round(n * 100) / 100;
+
+// Returns amount: null for lines without a leading number ("salt og peber"),
+// so they are left alone when scaling.
 function parseIngredient(raw, id) {
   let s = raw.trim();
-  for (const [f, v] of Object.entries(FRACS)) s = s.replace(f, " " + v + " ");
+  for (const [f, v] of Object.entries(FRACS)) s = s.replaceAll(f, " " + v + " ");
   s = s.replace(/(\d+)\s*\/\s*(\d+)/g, (_, a, b) => String(parseFloat(a) / parseFloat(b)));
-  s = s.replace(/(\d),(\d)/g, "$1.$2");
-  const m = s.match(/^([\d.]+(?:\s+[\d.]+)?)\s*([a-zA-Z\u00e6\u00f8\u00e5\u00c6\u00d8\u00c5]+\.?)?\s+(.+)/);
+  s = s.replace(/(\d),(\d)/g, "$1.$2").replace(/\s+/g, " ").trim();
+  const m = s.match(/^([\d.]+(?:\s+[\d.]+)?)\s*([a-zA-ZæøåÆØÅ]+\.?)?\s+(.+)/);
   if (m) {
     const parts = m[1].trim().split(/\s+/);
     const amount = parts.length === 2 ? parseFloat(parts[0]) + parseFloat(parts[1]) : parseFloat(parts[0]);
     const unitRaw = (m[2] || "").replace(/\.$/, "").toLowerCase();
-    const unit = UNIT_MAP[unitRaw] || unitRaw || "stk";
-    return { id, amount: Math.round(amount * 100) / 100, unit, name: m[3].trim() };
+    const unit = UNIT_MAP[unitRaw];
+    // An unknown word after the number belongs to the name ("8 Chicken drumsticks").
+    const name = unit || !m[2] ? m[3].trim() : m[2] + " " + m[3].trim();
+    if (!isNaN(amount)) return { id, amount: round2(amount), unit: unit || "stk", name };
   }
-  return { id, amount: 1, unit: "stk", name: s };
+  return { id, amount: null, unit: "", name: s };
 }
 
 function parseYield(val) {
@@ -153,19 +252,25 @@ function flattenSteps(inst) {
   return [];
 }
 
+function pickImage(img) {
+  const first = Array.isArray(img) ? img[0] : img;
+  if (typeof first === "string") return first;
+  return (first && first.url) || "";
+}
+
 function extractJsonLd(html) {
   const parser = new DOMParser();
   const doc = parser.parseFromString(html, "text/html");
-  
+
   // Led efter alle JSON-LD scripts
   const scripts = doc.querySelectorAll('script[type="application/ld+json"], script.yoast-schema-graph');
-  
+
   for (const script of scripts) {
     try {
       // Fjern kommentar-tags, der nogle gange smadrer JSON-formatet
       let content = script.textContent.trim().replace(/<!\[CDATA\[|\]\]>/g, "").replace(/^\/\*.*\*\//g, "");
       let data = JSON.parse(content);
-      
+
       // Yoast SEO (som Valdemarsro bruger) pakker tingene ind i @graph
       let nodes = [];
       if (data["@graph"]) {
@@ -175,12 +280,12 @@ function extractJsonLd(html) {
       } else {
         nodes = [data];
       }
-      
+
       // Led specifikt efter et "Recipe" objekt
       for (const node of nodes) {
         const t = node["@type"];
         if (t === "Recipe" || (Array.isArray(t) && t.includes("Recipe"))) {
-          return node; // Vi fandt guld!
+          return node;
         }
       }
     } catch (e) {
@@ -191,12 +296,13 @@ function extractJsonLd(html) {
   return null;
 }
 
-function htmlFallback(html, url) {
+function htmlFallback(url) {
   return {
+    key: "url:" + url,
     title: "Kunne ikke finde opskriftsdata",
-    source: url, sourceUrl: url, servings: 4,
-    ingredients: [{ id: 1, amount: 1, unit: "stk", name: "Siden blokerer automatisk import" }],
-    steps: ["Brug venligst knappen 'Indsæt rå tekst ↓' og kopier opskriften manuelt."],
+    source: url, sourceUrl: url, image: "", tags: [], servings: 4,
+    ingredients: [{ id: 1, amount: null, unit: "", name: "Siden blokerer automatisk import" }],
+    steps: ["Kopier opskriften fra din browser og indsæt den som tekst under Søg."],
     notes: "",
   };
 }
@@ -210,24 +316,25 @@ function parseRawText(text) {
     const line = lines[i];
     if (/ingrediens|hvad skal/i.test(line)) { mode = "ingredients"; continue; }
     if (/fremgangsmåde|sådan gør|trin|steps|instructions/i.test(line)) { mode = "steps"; continue; }
-    if (mode !== "steps" && /^[\d\u00bd\u00bc\u00be]/.test(line)) {
+    if (mode !== "steps" && /^[\d½¼¾]/.test(line)) {
       mode = "ingredients";
       ingredients.push(parseIngredient(line, idC++));
     } else if (mode === "steps" || /^\d+[.)]\s/.test(line)) {
       steps.push(line.replace(/^\d+[.)]\s*/, ""));
     } else if (mode === "ingredients" && line.length < 80) {
-      ingredients.push({ id: idC++, amount: 1, unit: "stk", name: line });
+      ingredients.push({ id: idC++, amount: null, unit: "", name: line });
     }
   }
   return {
-    title, source: "Indsat tekst", sourceUrl: "", servings: 4,
-    ingredients: ingredients.length ? ingredients : [{ id: 1, amount: 1, unit: "stk", name: "Ukendt ingrediens" }],
+    key: "text:" + Date.now(),
+    title, source: "Indsat tekst", sourceUrl: "", image: "", tags: [], servings: 4,
+    ingredients: ingredients.length ? ingredients : [{ id: 1, amount: null, unit: "", name: "Ukendt ingrediens" }],
     steps: steps.length ? steps : ["Ingen fremgangsmåde fundet – rediger herunder."],
     notes: "",
   };
 }
 
-// ─── Rettet Fetch & Parse logik ──────────────────────────────────────────────
+// ─── Fetch & Parse (link-import) ─────────────────────────────────────────────
 
 async function fetchAndParse(url) {
   const proxies = [
@@ -236,22 +343,22 @@ async function fetchAndParse(url) {
   ];
 
   let html = null;
-  
+
   for (const proxy of proxies) {
     try {
       const res = await fetch(proxy, { signal: AbortSignal.timeout(10000) });
       if (!res.ok) continue;
-      
+
       const contentType = res.headers.get("content-type");
       if (contentType && contentType.includes("application/json")) {
         const json = await res.json();
-        html = json.contents; 
+        html = json.contents;
       } else {
-        html = await res.text(); 
+        html = await res.text();
       }
-      
+
       if (html && html.length > 500) break;
-    } catch (err) {
+    } catch {
       console.warn(`Proxy fejlede: ${proxy}`);
     }
   }
@@ -261,303 +368,490 @@ async function fetchAndParse(url) {
   }
 
   const schema = extractJsonLd(html);
-  
-  // Hvis vi fandt JSON-LD (hvilket vi burde nu!)
-  if (schema) {
-    let idC = 1;
-    const rawIngs = schema.recipeIngredient || [];
-    const ingredients = rawIngs.map(s => parseIngredient(String(s), idC++));
-    const steps = flattenSteps(schema.recipeInstructions);
-    
-    let host = url;
-    try { host = new URL(url).hostname.replace("www.", ""); } catch (_) {}
-    
-    return {
-      title: schema.name || "Opskrift",
-      source: host, 
-      sourceUrl: url,
-      servings: parseYield(schema.recipeYield),
-      ingredients: ingredients.length ? ingredients : [{ id: 1, amount: 1, unit: "stk", name: "Ingen ingredienser fundet i dataen" }],
-      steps: steps.length ? steps : ["Ingen trin fundet i dataen"],
-      notes: "",
-    };
-  }
-  
-  // Hvis alt fejler, giv op med en pæn besked (i stedet for at vise kommentarer)
-  return htmlFallback(html, url);
+  if (!schema) return htmlFallback(url);
+
+  let idC = 1;
+  const rawIngs = schema.recipeIngredient || [];
+  const ingredients = rawIngs.map(s => parseIngredient(String(s), idC++));
+  const steps = flattenSteps(schema.recipeInstructions);
+
+  let host = url;
+  try { host = new URL(url).hostname.replace(/^www\./, ""); } catch { /* behold rå URL */ }
+
+  return {
+    key: "url:" + url,
+    title: schema.name || "Opskrift",
+    source: host,
+    sourceUrl: url,
+    image: pickImage(schema.image),
+    tags: [],
+    servings: parseYield(schema.recipeYield),
+    ingredients: ingredients.length ? ingredients : [{ id: 1, amount: null, unit: "", name: "Ingen ingredienser fundet i dataen" }],
+    steps: steps.length ? steps : ["Ingen trin fundet i dataen"],
+    notes: "",
+  };
 }
 
 async function parseUrl(url, rawText) {
   if (rawText && rawText.trim().length > 20) return parseRawText(rawText);
   if (!url) throw new Error("Ingen URL eller tekst angivet");
-  
-  // VIGTIGT: Vi skal "return" resultatet fra fetchAndParse
   return await fetchAndParse(url);
+}
+
+// ─── Search (TheMealDB) ──────────────────────────────────────────────────────
+// Gratis API med CORS. Opskrifterne kommer fra BBC Good Food, Simply Recipes,
+// AllRecipes m.fl. (strSource). Søgning virker kun på engelsk.
+
+const MEALDB = "https://www.themealdb.com/api/json/v1/1/";
+const SUGGESTIONS = ["chicken", "pasta", "salmon", "lentils", "curry", "pancakes"];
+
+async function mealdb(path) {
+  const res = await fetch(MEALDB + path, { signal: AbortSignal.timeout(10000) });
+  if (!res.ok) throw new Error("Søgningen svarede ikke (" + res.status + ")");
+  const data = await res.json();
+  return data.meals || [];
+}
+
+function mealToRecipe(meal) {
+  const ingredients = [];
+  for (let n = 1; n <= 20; n++) {
+    const name = (meal["strIngredient" + n] || "").trim();
+    if (!name) continue;
+    const measure = (meal["strMeasure" + n] || "").trim();
+    ingredients.push(parseIngredient(measure ? measure + " " + name : name, n));
+  }
+  const steps = (meal.strInstructions || "")
+    .split(/\r?\n+/)
+    .map(l => l.replace(/^(?:step\s*\d+[.):-]?|\d+[.):])\s*/i, "").trim())
+    .filter(l => l.length > 2);
+
+  let source = "TheMealDB", sourceUrl = "";
+  if (meal.strSource) {
+    try {
+      source = new URL(meal.strSource).hostname.replace(/^www\./, "");
+      sourceUrl = meal.strSource;
+    } catch { /* behold TheMealDB som kilde */ }
+  }
+
+  return {
+    key: "mealdb:" + meal.idMeal,
+    title: meal.strMeal,
+    source, sourceUrl,
+    image: meal.strMealThumb || "",
+    tags: [meal.strCategory, meal.strArea || meal.strCountry].filter(Boolean),
+    servings: 4,
+    ingredients: ingredients.length ? ingredients : [{ id: 1, amount: null, unit: "", name: "Ingen ingredienser fundet" }],
+    steps: steps.length ? steps : ["Ingen fremgangsmåde fundet – tilføj dine egne trin."],
+    notes: "",
+  };
+}
+
+// Søger på rettens navn og på hovedingrediens, og fletter resultaterne.
+async function searchRecipes(query) {
+  const q = query.trim();
+  const [byName, byIngredient] = await Promise.all([
+    mealdb("search.php?s=" + encodeURIComponent(q)),
+    mealdb("filter.php?i=" + encodeURIComponent(q.toLowerCase().replace(/\s+/g, "_"))).catch(() => []),
+  ]);
+  const results = byName.map(meal => {
+    const recipe = mealToRecipe(meal);
+    return { key: recipe.key, mealId: meal.idMeal, title: recipe.title, image: recipe.image, meta: [recipe.source, ...recipe.tags].join(" · "), recipe };
+  });
+  const seen = new Set(results.map(r => r.key));
+  for (const meal of byIngredient) {
+    const key = "mealdb:" + meal.idMeal;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    results.push({ key, mealId: meal.idMeal, title: meal.strMeal, image: meal.strMealThumb, meta: "", recipe: null });
+  }
+  return results.slice(0, 40);
+}
+
+async function lookupMeal(id) {
+  const [meal] = await mealdb("lookup.php?i=" + encodeURIComponent(id));
+  if (!meal) throw new Error("Opskriften findes ikke længere");
+  return mealToRecipe(meal);
 }
 
 // ─── Scale ────────────────────────────────────────────────────────────────────
 
+function scaleAmounts(recipe, f) {
+  return recipe.ingredients.map(i => (i.amount == null ? i : { ...i, amount: round2(i.amount * f) }));
+}
+
 function scaleByServings(recipe, n) {
-  const f = n / recipe.servings;
-  return { ...recipe, servings: n, ingredients: recipe.ingredients.map(i => ({ ...i, amount: Math.round(i.amount * f * 100) / 100 })) };
+  return { ...recipe, servings: n, ingredients: scaleAmounts(recipe, n / recipe.servings) };
 }
 
 function scaleByIngredient(recipe, ingId, newAmt) {
   const base = recipe.ingredients.find(i => i.id === ingId);
-  if (!base) return recipe;
+  if (!base || !base.amount) return recipe;
   const f = newAmt / base.amount;
-  return {
-    ...recipe,
-    servings: Math.round(recipe.servings * f * 10) / 10,
-    ingredients: recipe.ingredients.map(i => ({ ...i, amount: Math.round(i.amount * f * 100) / 100 })),
-  };
+  return { ...recipe, servings: Math.round(recipe.servings * f * 10) / 10, ingredients: scaleAmounts(recipe, f) };
 }
 
 // ─── Storage ──────────────────────────────────────────────────────────────────
 
-function loadLib() {
-  try { return window.__rmxLib ? JSON.parse(window.__rmxLib) : []; } catch (_) { return []; }
+const FAV_KEY = "reciperemix:favorites";
+
+function loadFavs() {
+  try { return JSON.parse(localStorage.getItem(FAV_KEY)) || []; } catch { return []; }
 }
-function saveLib(lib) { window.__rmxLib = JSON.stringify(lib); }
+
+// ─── Small components ─────────────────────────────────────────────────────────
+
+function HeartButton({ active, onClick, disabled, labelled }) {
+  const label = active ? "Fjern fra favoritter" : "Tilføj til favoritter";
+  return (
+    <button
+      type="button"
+      className={"rmx-heart" + (labelled ? " labelled" : "")}
+      aria-pressed={active}
+      aria-label={labelled ? undefined : label}
+      title={label}
+      disabled={disabled}
+      onClick={onClick}
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill={active ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round">
+        <path d="M12 20.5l-1.4-1.3C5.4 14.5 2 11.4 2 7.6 2 4.5 4.4 2 7.5 2c1.7 0 3.4.8 4.5 2.1C13.1 2.8 14.8 2 16.5 2 19.6 2 22 4.5 22 7.6c0 3.8-3.4 6.9-8.6 11.6L12 20.5z" />
+      </svg>
+      {labelled && <span className="rmx-heart-text">{active ? "Favorit" : "Gem som favorit"}</span>}
+    </button>
+  );
+}
+
+function RecipeRow({ title, image, meta, fav, busy, onOpen, onFav }) {
+  return (
+    <li className="rmx-row">
+      <button type="button" className="rmx-row-main" onClick={onOpen} disabled={busy}>
+        {image ? <img className="rmx-thumb" src={image} alt="" loading="lazy" /> : <span className="rmx-thumb" />}
+        <span className="rmx-row-text">
+          <span className="rmx-row-title">{title}</span>
+          {meta && <span className="rmx-row-meta">{meta}</span>}
+        </span>
+        {busy && <span className="spinner" aria-label="Henter" />}
+      </button>
+      <HeartButton active={fav} disabled={busy} onClick={onFav} />
+    </li>
+  );
+}
 
 // ─── App ──────────────────────────────────────────────────────────────────────
 
 export default function App() {
+  const [tab, setTab] = useState("search");
+  const [query, setQuery] = useState("");
+  const [results, setResults] = useState(null);
+  const [searchedFor, setSearchedFor] = useState("");
+  const [searching, setSearching] = useState(false);
+  const [searchError, setSearchError] = useState("");
+  const [busyKey, setBusyKey] = useState(null);
   const [url, setUrl] = useState("");
   const [rawText, setRawText] = useState("");
-  const [showRaw, setShowRaw] = useState(false);
-  const [loading, setLoading] = useState(false);
+  const [importing, setImporting] = useState(false);
   const [recipe, setRecipe] = useState(null);
-  const [library, setLibrary] = useState(() => loadLib());
-  const [tab, setTab] = useState("import");
+  const [favs, setFavs] = useState(() => loadFavs());
   const [scaleMode, setScaleMode] = useState("servings");
   const [scaleServings, setScaleServings] = useState(4);
   const [scaleIngId, setScaleIngId] = useState(null);
   const [scaleIngAmt, setScaleIngAmt] = useState("");
   const [editingStep, setEditingStep] = useState(null);
   const [notif, setNotif] = useState(null);
+  const searchId = useRef(0);
+
+  useEffect(() => {
+    try { localStorage.setItem(FAV_KEY, JSON.stringify(favs)); } catch { /* lager fuldt eller blokeret */ }
+  }, [favs]);
 
   function notify(msg, type) {
     setNotif({ msg, type: type || "ok" });
     setTimeout(() => setNotif(null), 2800);
   }
 
-  async function handleImport() {
-    if (!url && !rawText) return;
-    setLoading(true);
+  const findFav = key => favs.find(f => f.key === key);
+
+  // ── Søg ──
+  async function runSearch(term) {
+    const q = term.trim();
+    if (!q) return;
+    const id = ++searchId.current;
+    setSearching(true);
+    setSearchError("");
     try {
-      const parsed = await parseUrl(url, rawText);
-      setRecipe({ ...parsed });
-      setScaleServings(parsed.servings);
-      const firstIng = parsed.ingredients[0];
-      setScaleIngId(firstIng ? firstIng.id : null);
-      setScaleIngAmt(firstIng ? String(firstIng.amount) : "");
-      setTab("canvas");
+      const found = await searchRecipes(q);
+      if (id !== searchId.current) return;
+      setResults(found);
+      setSearchedFor(q);
+    } catch (e) {
+      if (id === searchId.current) setSearchError(e.message || "Søgningen fejlede");
+    } finally {
+      if (id === searchId.current) setSearching(false);
+    }
+  }
+
+  function openRecipe(r) {
+    setRecipe(r);
+    setScaleServings(r.servings);
+    const first = r.ingredients.find(i => i.amount);
+    setScaleIngId(first ? first.id : null);
+    setScaleIngAmt(first ? String(first.amount) : "");
+    setEditingStep(null);
+    setTab("remix");
+    window.scrollTo(0, 0);
+  }
+
+  async function withResult(res, fn) {
+    if (res.recipe) return fn(res.recipe);
+    setBusyKey(res.key);
+    try {
+      fn(await lookupMeal(res.mealId));
+    } catch (e) {
+      notify(e.message || "Kunne ikke hente opskriften", "error");
+    } finally {
+      setBusyKey(null);
+    }
+  }
+
+  function openResult(res) {
+    const saved = findFav(res.key);
+    if (saved) openRecipe(saved);
+    else withResult(res, openRecipe);
+  }
+
+  function addFav(r) {
+    setFavs(f => [{ ...r, savedAt: new Date().toISOString() }, ...f.filter(x => x.key !== r.key)]);
+    notify("Gemt i favoritter");
+  }
+
+  function removeFav(key) {
+    setFavs(f => f.filter(x => x.key !== key));
+    notify("Fjernet fra favoritter");
+  }
+
+  function toggleFavResult(res) {
+    if (findFav(res.key)) removeFav(res.key);
+    else withResult(res, addFav);
+  }
+
+  // ── Link/tekst-import ──
+  async function handleImport() {
+    if (!url.trim() && !rawText.trim()) return;
+    setImporting(true);
+    try {
+      openRecipe(await parseUrl(url.trim(), rawText));
       notify("Opskrift importeret");
     } catch (e) {
       notify(e.message || "Ukendt fejl", "error");
     } finally {
-      setLoading(false);
+      setImporting(false);
     }
+  }
+
+  // ── Remix ──
+  // Alle ændringer går gennem updateRecipe, så en favorit altid gemmer din seneste version.
+  function updateRecipe(fn) {
+    const next = fn(recipe);
+    setRecipe(next);
+    if (findFav(next.key)) setFavs(fs => fs.map(f => (f.key === next.key ? { ...next, savedAt: f.savedAt } : f)));
   }
 
   function applyScale() {
     if (!recipe) return;
     if (scaleMode === "servings") {
-      setRecipe(scaleByServings(recipe, scaleServings));
+      updateRecipe(r => scaleByServings(r, scaleServings));
     } else {
       const amt = parseFloat(scaleIngAmt);
-      if (!isNaN(amt) && amt > 0) setRecipe(scaleByIngredient(recipe, scaleIngId, amt));
+      if (isNaN(amt) || amt <= 0) return;
+      const next = scaleByIngredient(recipe, scaleIngId, amt);
+      updateRecipe(() => next);
+      setScaleServings(Math.max(1, Math.round(next.servings)));
     }
     notify("Skaleret");
   }
 
-  function removeIngredient(id) {
-    setRecipe(r => ({ ...r, ingredients: r.ingredients.filter(i => i.id !== id) }));
-  }
-
   function updateIngredient(id, field, value) {
-    setRecipe(r => ({
+    updateRecipe(r => ({
       ...r,
-      ingredients: r.ingredients.map(i =>
-        i.id === id ? { ...i, [field]: field === "amount" ? parseFloat(value) || 0 : value } : i
-      ),
+      ingredients: r.ingredients.map(i => {
+        if (i.id !== id) return i;
+        if (field !== "amount") return { ...i, [field]: value };
+        const n = parseFloat(value);
+        return { ...i, amount: isNaN(n) ? null : n };
+      }),
     }));
   }
 
-  function addIngredient() {
-    const newId = Date.now();
-    setRecipe(r => ({ ...r, ingredients: [...r.ingredients, { id: newId, amount: 1, unit: "stk", name: "Ny ingrediens" }] }));
-  }
-
-  function updateStep(idx, val) {
-    setRecipe(r => ({ ...r, steps: r.steps.map((s, i) => i === idx ? val : s) }));
-  }
-
-  function removeStep(idx) {
-    setRecipe(r => ({ ...r, steps: r.steps.filter((_, i) => i !== idx) }));
-  }
-
-  function forkRecipe() {
-    if (!recipe) return;
-    const fork = {
-      ...recipe,
-      id: Date.now(),
-      forkedAt: new Date().toLocaleDateString("da-DK"),
-      title: recipe.title + " (min version)",
-    };
-    const newLib = [fork, ...library];
-    setLibrary(newLib);
-    saveLib(newLib);
-    notify("Gemt i biblioteket som Fork");
-  }
-
-  function loadFromLib(item) {
-    setRecipe({ ...item });
-    setScaleServings(item.servings);
-    setTab("canvas");
-  }
-
-  function deleteFromLib(id) {
-    const newLib = library.filter(r => r.id !== id);
-    setLibrary(newLib);
-    saveLib(newLib);
+  function toggleFavCurrent() {
+    if (findFav(recipe.key)) removeFav(recipe.key);
+    else addFav(recipe);
   }
 
   const currentScaleIng = recipe?.ingredients?.find(i => i.id === scaleIngId) || null;
+  const scalable = recipe ? recipe.ingredients.filter(i => i.amount) : [];
+  const recipeIsFav = recipe ? Boolean(findFav(recipe.key)) : false;
+
+  const TABS = [["search", "Søg"], ["remix", "Remix"], ["favorites", "Favoritter"]];
 
   return (
     <div className="rmx-root">
       <style>{CSS}</style>
 
-      {notif && (
-        <div className={"rmx-notif " + notif.type}>{notif.msg}</div>
-      )}
+      {notif && <div className={"rmx-notif " + notif.type} role="status">{notif.msg}</div>}
 
       <header className="rmx-header">
         <div className="rmx-header-inner">
-          <div>
-            <span className="rmx-logo">Recipe<em>Remix</em></span>
-            <span className="rmx-logo-sub">/ skalerbar madlavning</span>
-          </div>
-          <div className="rmx-tabs">
-            {["import", "canvas", "library"].map(t => (
+          <span className="rmx-logo">Recipe<em>Remix</em></span>
+          <nav className="rmx-tabs">
+            {TABS.map(([id, label]) => (
               <button
-                key={t}
-                className={"rmx-tab" + (tab === t ? " active" : "")}
-                onClick={() => setTab(t)}
+                key={id}
+                type="button"
+                className="rmx-tab"
+                aria-current={tab === id ? "page" : undefined}
+                disabled={id === "remix" && !recipe}
+                onClick={() => setTab(id)}
               >
-                {t === "import" && "Import"}
-                {t === "canvas" && ("Canvas" + (recipe ? " \u270e" : ""))}
-                {t === "library" && ("Bibliotek (" + library.length + ")")}
+                {label}
+                {id === "favorites" && favs.length > 0 && <span className="rmx-count">{favs.length}</span>}
               </button>
             ))}
-          </div>
+          </nav>
         </div>
       </header>
 
       <main className="rmx-main">
 
-        {tab === "import" && (
-          <div>
-            <div className="rmx-hero rmx-mb8">
-              <h1>Hent en opskrift.<br /><em>Gør den til din.</em></h1>
-              <p style={{ marginTop: 6 }}>Indsæt et link fra en opskriftside – eller kopier rå tekst direkte ind.</p>
-            </div>
+        {tab === "search" && (
+          <section>
+            <form className="rmx-search" role="search" onSubmit={e => { e.preventDefault(); runSearch(query); }}>
+              <label htmlFor="rmx-q" className="rmx-sr">Søg efter opskrifter</label>
+              <input
+                id="rmx-q"
+                type="search"
+                className="rmx-search-input"
+                value={query}
+                onChange={e => setQuery(e.target.value)}
+                placeholder="Søg på engelsk, fx chicken curry"
+                autoComplete="off"
+              />
+              <button type="submit" className="rmx-btn-primary" disabled={searching || !query.trim()}>
+                {searching ? "Søger…" : "Søg"}
+              </button>
+            </form>
+            <p className="rmx-search-note">Opskrifter fra BBC Good Food, Simply Recipes, AllRecipes og flere, samlet af TheMealDB.</p>
 
-            <div className="rmx-card">
-              <label className="rmx-label">OPSKRIFT URL</label>
-              <div className="rmx-url-row">
-                <input
-                  className="rmx-input"
-                  value={url}
-                  onChange={e => setUrl(e.target.value)}
-                  placeholder="https://valdemarsro.dk/opskrift/..."
-                  onKeyDown={e => { if (e.key === "Enter") handleImport(); }}
-                />
-                <button className="rmx-btn-ghost" onClick={() => setShowRaw(v => !v)}>
-                  {showRaw ? "Skjul tekst" : "Indsæt rå tekst ↓"}
-                </button>
+            {results === null && !searching && !searchError && (
+              <div className="rmx-suggest">
+                <span className="rmx-suggest-label">Prøv</span>
+                {SUGGESTIONS.map(s => (
+                  <button key={s} type="button" className="rmx-chip" onClick={() => { setQuery(s); runSearch(s); }}>{s}</button>
+                ))}
               </div>
+            )}
 
-              {showRaw && (
-                <div>
-                  <label className="rmx-label" style={{ marginTop: 16 }}>RÅ TEKST FRA OPSKRIFT</label>
+            {searchError && <p className="rmx-error" role="alert">{searchError}</p>}
+
+            {results && !searchError && (
+              <>
+                <p className="rmx-status" aria-live="polite">
+                  {results.length
+                    ? results.length + " opskrifter for “" + searchedFor + "”"
+                    : "Ingen opskrifter for “" + searchedFor + "”. Prøv en ingrediens på engelsk, fx salmon."}
+                </p>
+                <ul className="rmx-list">
+                  {results.map(res => (
+                    <RecipeRow
+                      key={res.key}
+                      title={res.title}
+                      image={res.image}
+                      meta={res.meta}
+                      fav={Boolean(findFav(res.key))}
+                      busy={busyKey === res.key}
+                      onOpen={() => openResult(res)}
+                      onFav={() => toggleFavResult(res)}
+                    />
+                  ))}
+                </ul>
+              </>
+            )}
+
+            <details className="rmx-import">
+              <summary>Har du selv et link eller en opskriftstekst?</summary>
+              <div className="rmx-import-body">
+                <div className="rmx-field">
+                  <label className="rmx-field-label" htmlFor="rmx-url">Link til opskrift</label>
+                  <input
+                    id="rmx-url"
+                    className="rmx-input"
+                    value={url}
+                    onChange={e => setUrl(e.target.value)}
+                    placeholder="https://valdemarsro.dk/..."
+                    onKeyDown={e => { if (e.key === "Enter") handleImport(); }}
+                  />
+                </div>
+                <div className="rmx-field">
+                  <label className="rmx-field-label" htmlFor="rmx-raw">Eller indsæt teksten</label>
                   <textarea
+                    id="rmx-raw"
                     className="rmx-textarea"
                     value={rawText}
                     onChange={e => setRawText(e.target.value)}
-                    placeholder="Indsæt rå tekst her, fx:\n\nKlassisk pasta\nIngredienser\n400 g spaghetti\n200 g bacon\n\nFremgangsmåde\nKog pastaen i saltet vand..."
+                    placeholder={"Klassisk pasta\nIngredienser\n400 g spaghetti\n200 g bacon\n\nFremgangsmåde\nKog pastaen i saltet vand..."}
                   />
                 </div>
-              )}
-
-              <button
-                className="rmx-btn-main"
-                onClick={handleImport}
-                disabled={loading || (!url && !rawText)}
-              >
-                {loading && <span className="spinner" />}
-                {loading ? "Henter…" : "\u2726 Clean & Convert"}
-              </button>
-            </div>
-
-            <div className="rmx-hint">
-              <strong>Virker med:</strong> Valdemarsro · Arla · BBC Good Food · AllRecipes · Food Network · Simply Recipes – og alle sider med <code>schema.org/Recipe</code> JSON-LD (langt de fleste opskriftsider).<br />
-              Hvis siden blokerer bots, brug <strong>Indsæt rå tekst</strong> og kopier direkte fra din browser.
-            </div>
-          </div>
+                <p className="rmx-hint">Links virker med sider, der har <code>schema.org/Recipe</code>-data. Blokerer siden import, så kopier teksten ind i stedet.</p>
+                <button type="button" className="rmx-btn-primary" onClick={handleImport} disabled={importing || (!url.trim() && !rawText.trim())}>
+                  {importing && <span className="spinner" />}
+                  {importing ? "Henter…" : "Importer"}
+                </button>
+              </div>
+            </details>
+          </section>
         )}
 
-        {tab === "canvas" && !recipe && (
-          <div className="rmx-empty">
-            <div className="rmx-icon">🍳</div>
-            <p>Ingen opskrift endnu – gå til Import-fanen.</p>
-          </div>
-        )}
-
-        {tab === "canvas" && recipe && (
-          <div>
-            <div className="rmx-flex-between">
-              <div style={{ flex: 1 }}>
+        {tab === "remix" && recipe && (
+          <article>
+            <div className={"rmx-recipe-head" + (recipe.image ? "" : " no-img")}>
+              {recipe.image && <img className="rmx-recipe-img" src={recipe.image} alt="" />}
+              <div>
+                <label htmlFor="rmx-title" className="rmx-sr">Titel</label>
                 <input
+                  id="rmx-title"
                   className="rmx-title-input"
                   value={recipe.title}
-                  onChange={e => setRecipe(r => ({ ...r, title: e.target.value }))}
+                  onChange={e => updateRecipe(r => ({ ...r, title: e.target.value }))}
                 />
-                {recipe.sourceUrl
-                  ? <a className="rmx-source-link" href={recipe.sourceUrl} target="_blank" rel="noreferrer">{"↗ " + (recipe.source || recipe.sourceUrl)}</a>
-                  : recipe.source ? <span style={{ fontSize: 12, color: "#a8a29e", fontFamily: "DM Mono, monospace" }}>{recipe.source}</span> : null
-                }
+                <p className="rmx-recipe-meta">
+                  {recipe.sourceUrl
+                    ? <a className="rmx-link" href={recipe.sourceUrl} target="_blank" rel="noreferrer">{"Original: " + recipe.source}</a>
+                    : <span>{recipe.source}</span>}
+                  {recipe.tags?.length > 0 && <span>{recipe.tags.join(" · ")}</span>}
+                  {recipeIsFav && <span>Ændringer gemmes i favoritter</span>}
+                </p>
               </div>
-              <button className="rmx-btn-fork" onClick={forkRecipe}>{"\u2442 Fork & Gem"}</button>
+              <HeartButton labelled active={recipeIsFav} onClick={toggleFavCurrent} />
             </div>
 
-            <div className="rmx-scale-panel">
-              <span style={{ fontSize: 11, letterSpacing: 1, color: "#a8a29e", fontFamily: "DM Mono, monospace" }}>SKALER EFTER</span>
-              <div style={{ display: "flex", gap: 4 }}>
-                <button
-                  className={"rmx-scale-toggle" + (scaleMode === "servings" ? " active" : "")}
-                  onClick={() => setScaleMode("servings")}
-                >Personer</button>
-                <button
-                  className={"rmx-scale-toggle" + (scaleMode === "ingredient" ? " active" : "")}
-                  onClick={() => setScaleMode("ingredient")}
-                >Ingrediens</button>
+            <section className="rmx-scale" aria-label="Skalering">
+              <span className="rmx-scale-label">Skaler efter</span>
+              <div className="rmx-segmented">
+                <button type="button" className="rmx-seg" aria-pressed={scaleMode === "servings"} onClick={() => setScaleMode("servings")}>Personer</button>
+                <button type="button" className="rmx-seg" aria-pressed={scaleMode === "ingredient"} onClick={() => setScaleMode("ingredient")} disabled={!scalable.length}>Ingrediens</button>
               </div>
 
               {scaleMode === "servings" ? (
-                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                  <button className="rmx-count-btn" onClick={() => setScaleServings(n => Math.max(1, n - 1))}>−</button>
-                  <span className="rmx-count-val">{scaleServings}</span>
-                  <button className="rmx-count-btn" onClick={() => setScaleServings(n => n + 1)}>+</button>
-                  <span style={{ fontSize: 13, color: "#78716c" }}>pers.</span>
+                <div className="rmx-inline">
+                  <button type="button" className="rmx-icon-btn" aria-label="Færre personer" disabled={scaleServings <= 1} onClick={() => setScaleServings(n => Math.max(1, n - 1))}>−</button>
+                  <span className="rmx-count-val" aria-live="polite">{scaleServings}</span>
+                  <button type="button" className="rmx-icon-btn" aria-label="Flere personer" onClick={() => setScaleServings(n => n + 1)}>+</button>
+                  <span className="rmx-unit">pers.</span>
                 </div>
               ) : (
-                <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                <div className="rmx-inline">
                   <select
                     className="rmx-select"
-                    value={scaleIngId || ""}
+                    aria-label="Ingrediens"
+                    value={scaleIngId ?? ""}
                     onChange={e => {
                       const id = Number(e.target.value);
                       setScaleIngId(id);
@@ -565,138 +859,140 @@ export default function App() {
                       setScaleIngAmt(ing ? String(ing.amount) : "");
                     }}
                   >
-                    {recipe.ingredients.map(i => (
-                      <option key={i.id} value={i.id}>{i.name}</option>
-                    ))}
+                    {scalable.map(i => <option key={i.id} value={i.id}>{i.name}</option>)}
                   </select>
                   <input
                     type="number"
+                    min="0"
+                    step="any"
                     className="rmx-small-input"
+                    aria-label="Mængde du har"
                     value={scaleIngAmt}
                     onChange={e => setScaleIngAmt(e.target.value)}
                   />
-                  {currentScaleIng && (
-                    <span style={{ fontSize: 13, color: "#78716c" }}>{currentScaleIng.unit}</span>
-                  )}
+                  {currentScaleIng && <span className="rmx-unit">{currentScaleIng.unit}</span>}
                 </div>
               )}
 
-              <button className="rmx-scale-apply" onClick={applyScale}>Beregn →</button>
-              <span style={{ fontSize: 12, color: "#a8a29e" }}>{recipe.servings} pers.</span>
-            </div>
+              <button type="button" className="rmx-btn-primary" onClick={applyScale}>Beregn</button>
+              <span className="rmx-scale-now">Nu: {recipe.servings} pers.</span>
+            </section>
 
-            <div className="rmx-card rmx-mb6" style={{ padding: 0, overflow: "hidden" }}>
-              <div className="rmx-section-header">
-                <span>INGREDIENSER</span>
-                <button className="rmx-add-btn" onClick={addIngredient}>+ Tilføj</button>
+            <section className="rmx-panel">
+              <div className="rmx-panel-head">
+                <h2 className="rmx-h2">Ingredienser</h2>
+                <button
+                  type="button"
+                  className="rmx-text-btn"
+                  onClick={() => updateRecipe(r => ({ ...r, ingredients: [...r.ingredients, { id: Date.now(), amount: null, unit: "", name: "" }] }))}
+                >+ Tilføj</button>
               </div>
-              {(recipe.ingredients || []).map(ing => (
+              {recipe.ingredients.map(ing => (
                 <div key={ing.id} className="rmx-ing-row">
                   <input
                     type="number"
+                    step="any"
                     className="rmx-ing-num"
-                    value={ing.amount}
+                    aria-label={"Mængde " + ing.name}
+                    value={ing.amount ?? ""}
                     onChange={e => updateIngredient(ing.id, "amount", e.target.value)}
                   />
                   <input
                     className="rmx-ing-unit"
+                    aria-label={"Enhed " + ing.name}
                     value={ing.unit}
                     onChange={e => updateIngredient(ing.id, "unit", e.target.value)}
                   />
                   <input
                     className="rmx-ing-name"
+                    aria-label="Ingrediens"
+                    placeholder="Ny ingrediens"
                     value={ing.name}
                     onChange={e => updateIngredient(ing.id, "name", e.target.value)}
                   />
-                  <button className="rmx-del-btn" onClick={() => removeIngredient(ing.id)}>×</button>
+                  <button
+                    type="button"
+                    className="rmx-del"
+                    aria-label={"Fjern " + ing.name}
+                    onClick={() => updateRecipe(r => ({ ...r, ingredients: r.ingredients.filter(i => i.id !== ing.id) }))}
+                  >×</button>
                 </div>
               ))}
-            </div>
+            </section>
 
-            <div className="rmx-card rmx-mb6" style={{ padding: 0, overflow: "hidden" }}>
-              <div className="rmx-section-header">
-                <span>FREMGANGSMÅDE</span>
+            <section className="rmx-panel">
+              <div className="rmx-panel-head">
+                <h2 className="rmx-h2">Fremgangsmåde</h2>
                 <button
-                  className="rmx-add-btn"
-                  onClick={() => setRecipe(r => ({ ...r, steps: [...r.steps, "Nyt trin..."] }))}
+                  type="button"
+                  className="rmx-text-btn"
+                  onClick={() => { updateRecipe(r => ({ ...r, steps: [...r.steps, ""] })); setEditingStep(recipe.steps.length); }}
                 >+ Tilføj trin</button>
               </div>
               <ol className="rmx-steps">
-                {(recipe.steps || []).map((step, idx) => (
+                {recipe.steps.map((step, idx) => (
                   <li key={idx} className="rmx-step">
                     <span className="rmx-step-num">{idx + 1}</span>
-                    {editingStep === idx
-                      ? (
-                        <textarea
-                          className="rmx-step-edit"
-                          value={step}
-                          onChange={e => updateStep(idx, e.target.value)}
-                          onBlur={() => setEditingStep(null)}
-                          autoFocus
-                        />
-                      ) : (
-                        <span
-                          className="rmx-step-text"
-                          onClick={() => setEditingStep(idx)}
-                          title="Klik for at redigere"
-                        >{step}</span>
-                      )
-                    }
-                    <button className="rmx-del-btn" onClick={() => removeStep(idx)}>×</button>
+                    {editingStep === idx ? (
+                      <textarea
+                        className="rmx-step-edit"
+                        aria-label={"Trin " + (idx + 1)}
+                        value={step}
+                        onChange={e => updateRecipe(r => ({ ...r, steps: r.steps.map((s, i) => (i === idx ? e.target.value : s)) }))}
+                        onBlur={() => setEditingStep(null)}
+                        autoFocus
+                      />
+                    ) : (
+                      <button type="button" className="rmx-step-text" title="Klik for at redigere" onClick={() => setEditingStep(idx)}>
+                        {step || "Skriv trinnet…"}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="rmx-del"
+                      aria-label={"Fjern trin " + (idx + 1)}
+                      onClick={() => updateRecipe(r => ({ ...r, steps: r.steps.filter((_, i) => i !== idx) }))}
+                    >×</button>
                   </li>
                 ))}
               </ol>
-            </div>
+            </section>
 
-            <div className="rmx-notes-box">
-              <label className="rmx-label" style={{ color: "#d97706" }}>MINE NOTER</label>
+            <section className="rmx-panel">
+              <h2 className="rmx-h2"><label htmlFor="rmx-notes">Mine noter</label></h2>
               <textarea
-                className="rmx-notes-area"
+                id="rmx-notes"
+                className="rmx-notes"
                 value={recipe.notes}
-                onChange={e => setRecipe(r => ({ ...r, notes: e.target.value }))}
-                placeholder="Tilføj egne noter, tilpasninger eller tips til dig selv..."
+                onChange={e => updateRecipe(r => ({ ...r, notes: e.target.value }))}
+                placeholder="Fx: halv chili næste gang, brug kyllingelår i stedet for bryst."
               />
-            </div>
-          </div>
+            </section>
+          </article>
         )}
 
-        {tab === "library" && (
-          <div>
-            <div className="rmx-mb8">
-              <h2 style={{ fontSize: 24, fontWeight: 600, color: "#3c2a1a", marginBottom: 4 }}>Mit bibliotek</h2>
-              <p style={{ color: "#78716c", fontSize: 14 }}>Dine forkede opskrifter – originale links bevaret som reference.</p>
-            </div>
-
-            {library.length === 0 && (
-              <div className="rmx-empty">
-                <div className="rmx-icon">📚</div>
-                <p>Ingen gemte opskrifter endnu.<br />Fork en opskrift fra Canvas-fanen.</p>
-              </div>
+        {tab === "favorites" && (
+          <section>
+            <h1 className="rmx-h1">Favoritter</h1>
+            <p className="rmx-lede">Dine gemte opskrifter, med de ændringer du har lavet.</p>
+            {favs.length === 0 ? (
+              <p className="rmx-empty">Ingen favoritter endnu.<br />Tryk på hjertet ved en opskrift for at gemme den.</p>
+            ) : (
+              <ul className="rmx-list">
+                {favs.map(f => (
+                  <RecipeRow
+                    key={f.key}
+                    title={f.title}
+                    image={f.image}
+                    meta={[f.source, f.servings + " pers.", "gemt " + new Date(f.savedAt).toLocaleDateString("da-DK")].join(" · ")}
+                    fav
+                    onOpen={() => openRecipe(f)}
+                    onFav={() => removeFav(f.key)}
+                  />
+                ))}
+              </ul>
             )}
-
-            {library.map(item => (
-              <div key={item.id} className="rmx-lib-card">
-                <div style={{ flex: 1 }}>
-                  <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", marginBottom: 4 }}>
-                    <span className="rmx-lib-title">{item.title}</span>
-                    <span className="rmx-tag">Fork</span>
-                  </div>
-                  <div className="rmx-lib-meta">
-                    {"Gemt " + item.forkedAt + " · " + item.servings + " pers. · " + item.ingredients.length + " ingredienser"}
-                  </div>
-                  {item.sourceUrl && (
-                    <a className="rmx-source-link" href={item.sourceUrl} target="_blank" rel="noreferrer">
-                      {"↗ Original: " + item.source}
-                    </a>
-                  )}
-                </div>
-                <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                  <button className="rmx-btn-open" onClick={() => loadFromLib(item)}>Åbn i Canvas</button>
-                  <button className="rmx-del-btn" onClick={() => deleteFromLib(item.id)}>Slet</button>
-                </div>
-              </div>
-            ))}
-          </div>
+          </section>
         )}
 
       </main>
