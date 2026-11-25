@@ -15,6 +15,8 @@ npm run dev
 
 Open the URL Vite prints (by default `http://localhost:5173`).
 
+A prebuilt copy is committed in `docs/`. Serve that folder with any static HTTP server to run the app without Node; this is also what Idea Cooker's Prototype tab opens. Opening `docs/index.html` straight from disk (`file://`) does not work, because browsers block module scripts there.
+
 ## Prerequisites
 
 - Node.js `^20.19.0` or `>=22.12.0` (required by Vite 7)
@@ -56,17 +58,18 @@ Run these from `min-mad-app/`:
 | Command | What it does |
 | --- | --- |
 | `npm run dev` | Start the Vite dev server |
-| `npm run build` | Build to `dist/` |
-| `npm run preview` | Serve the built `dist/` |
+| `npm run build` | Build to `../docs/` (replaces its contents) |
+| `npm run preview` | Serve the built `../docs/` |
 | `npm run lint` | Run ESLint |
 
-There are no tests.
+There are no tests. Run `npm run build` after changing the source, so `docs/` stays in step with it.
 
 ## Project Structure
 
 ```text
 README.md
 package-lock.json     empty lockfile, not used
+docs/                 built app (output of npm run build), served as the prototype
 min-mad-app/          the React 19 + Vite app
   src/App.jsx         search, parser, scaling, UI and CSS
   src/main.jsx        entry point
